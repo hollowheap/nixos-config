@@ -7,6 +7,8 @@
     "nvidia-x11"
   ];
 
+  nixpkgs.config.cudaSupport = true;
+
   services.xserver.videoDrivers = [ "nvidia" ];
 
   hardware.nvidia = {

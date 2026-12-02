@@ -5,7 +5,7 @@
 
   services = {
     logind.settings.Login.HandlePowerKey = lib.mkDefault "ignore";
-    printing.enable = true;
+    printing.enable = false;
 
     avahi = {
       enable = true;
@@ -16,7 +16,7 @@
     pipewire = {
       enable = true;
       alsa.enable = true;
-      alsa.support32Bit = true;
+      alsa.support32Bit = false;
       pulse.enable = true;
     };
 
@@ -36,6 +36,5 @@
 
   environment.systemPackages = with pkgs; [
     simple-scan
-    system-config-printer
   ];
 }

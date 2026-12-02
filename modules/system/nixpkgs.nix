@@ -1,4 +1,4 @@
-{ config, inputs, ... }:
+{ config, lib, inputs, ... }:
 let
   disabledPackages = [
     "foot"
@@ -18,7 +18,6 @@ in
   unfreePackages = [
     "antigravity-cli"
     "crush"
-    "github-copilot-cli"
     "kiro-cli"
     "kiro-cli-unwrapped"
     "modrinth-app"
@@ -29,7 +28,10 @@ in
   ];
 
   nixpkgs = {
-    config.allowUnfreePredicate = allowUnfreePredicate;
+    config = {
+      allowUnfreePredicate = allowUnfreePredicate;
+      cudaSupport = lib.mkDefault false;
+    };
     overlays = [
       (final: prev: {
         unstable = import inputs.nixpkgs-unstable (packageConfig prev.stdenv.hostPlatform.system);

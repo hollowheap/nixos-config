@@ -6,8 +6,6 @@
   programs.nvf.settings.vim = {
     extraPackages = [
       pkgs.imagemagick
-      pkgs.mermaid-cli
-      pkgs.plantuml
       pkgs.d2
       pkgs.graphviz
     ];
@@ -26,13 +24,6 @@
         setupModule = "diagram";
         setupOpts = {
           renderer_options = {
-            mermaid = {
-              background = "transparent";
-              theme = "dark";
-            };
-            plantuml = {
-              charset = "utf-8";
-            };
             d2 = {
               theme_id = 1;
             };
@@ -59,8 +50,8 @@
         max_height_window_percentage = 50;
         window_overlap_clear_enabled = false;
         window_overlap_clear_ft_ignore = [
-          "cmp_menu"
-          "cmp_docs"
+          "blink-cmp-menu"
+          "blink-cmp-documentation"
           "snacks_notif"
           "scrollview"
           "scrollview_sign"

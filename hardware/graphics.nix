@@ -8,8 +8,7 @@
 
   hardware.graphics = {
     enable = true;
-    enable32Bit = true;
+    enable32Bit = false;
     package = pkgs.mesa;
-    package32 = pkgs.pkgsi686Linux.mesa;
   };
 }

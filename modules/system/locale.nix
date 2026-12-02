@@ -25,6 +25,7 @@
 
   documentation = {
     doc.enable = false; # Remove generic 'doc' folders
+    info.enable = false; # Remove GNU Texinfo manuals
     nixos.enable = false; # Remove NixOS-specific HTML docs
   };
 }

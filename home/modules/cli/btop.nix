@@ -2,7 +2,7 @@
 {
   programs.btop = {
     enable = true;
-    package = pkgs.btop-cuda;
+    package = pkgs.btop;
     settings = {
       color_theme = "wallust";
       vim_keys = true;
