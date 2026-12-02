@@ -26,7 +26,7 @@ inputs: let
   homeConfigurations = inputs.nixpkgs.lib.attrsets.genAttrs homeUserNames (
     name:
       inputs.home-manager.lib.homeManagerConfiguration {
-        pkgs = import inputs.nixpkgs-unstable {
+        pkgs = import inputs.nixpkgs {
           system = "x86_64-linux";
           config = {
             allowUnfreePredicate = pkg:
@@ -34,6 +34,28 @@ inputs: let
           };
           overlays = [
             (_: prev: import ../pkgs/default.nix prev)
+            (_: prev: let
+              llm = inputs.llm-agents.packages.${prev.stdenv.hostPlatform.system};
+            in {
+              inherit
+                (llm)
+                antigravity-cli
+                claude-code
+                codex
+                crush
+                hermes-agent
+                hermes-desktop
+                ;
+              opencode = prev.symlinkJoin {
+                name = "opencode-${llm.opencode2.version}";
+                paths = [llm.opencode2];
+                postBuild = ''
+                  ln -s opencode2 "$out/bin/opencode"
+                '';
+                inherit (llm.opencode2) meta version;
+              };
+              pi-coding-agent = llm.pi;
+            })
           ];
         };
         extraSpecialArgs = {inherit inputs;};
@@ -54,6 +76,7 @@ inputs: let
         };
         modules = [
           inputs.disko.nixosModules.disko
+          inputs.preservation.nixosModules.preservation
           inputs.sops-nix.nixosModules.sops
           inputs.noctalia-greeter.nixosModules.default
           inputs.minecraft-plymouth-theme.nixosModules.default
@@ -73,7 +96,6 @@ inputs: let
     codex = home.config.programs.codex.skills;
     crush = home.config.programs.crush.skills;
     antigravity = home.config.programs.antigravity-cli.skills;
-    copilot = home.config.programs.github-copilot-cli.skills;
   };
 
   fileSkillCount = fragment:
@@ -130,39 +152,38 @@ inputs: let
   claudeModels = {
     architect = "opus";
     engineer = "opus";
-    worker = "haiku";
+    worker = "sonnet";
     scout = "haiku";
     researcher = "haiku";
     code-reviewer = "haiku";
   };
 
   claudeEfforts = {
-    architect = "xhigh";
-    engineer = "high";
-    worker = "high";
-    scout = "max";
-    researcher = "max";
-    code-reviewer = "max";
+    architect = "high";
+    engineer = "medium";
+    worker = "medium";
+    scout = "low";
+    researcher = "low";
+    code-reviewer = "high";
   };
 
-  piFlash = "opencode-go/deepseek-v4.1-flash";
-  piFree = "opencode-go/hy4-flash-free";
+  piLuna = "openai-codex/gpt-6-luna";
 
   piModels = {
-    architect = piFlash;
-    engineer = piFlash;
-    worker = piFlash;
-    scout = piFree;
-    researcher = piFree;
-    code-reviewer = piFree;
+    architect = piLuna;
+    engineer = piLuna;
+    worker = piLuna;
+    scout = piLuna;
+    researcher = piLuna;
+    code-reviewer = piLuna;
   };
 
   piEfforts = {
-    architect = "max";
-    engineer = "max";
+    architect = "xhigh";
+    engineer = "xhigh";
     worker = "high";
-    scout = "high";
-    researcher = "high";
+    scout = "low";
+    researcher = "low";
     code-reviewer = "high";
   };
 
@@ -198,7 +219,11 @@ inputs: let
     )
     piAgentFiles;
 
+  codexInstructions = home.config.programs.codex.settings.developer_instructions;
+
   checkAiRendered =
+    assert inputs.nixpkgs.lib.hasInfix (inputs.nixpkgs.lib.trim home.config.ai.disciplines.report.rules.formula) codexInstructions;
+    assert inputs.nixpkgs.lib.hasInfix "Read target slices before editing" codexInstructions;
     pkgs.runCommand "check-ai-rendered" {
       nativeBuildInputs = [
         pkgs.coreutils

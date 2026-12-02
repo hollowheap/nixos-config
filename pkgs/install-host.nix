@@ -224,6 +224,11 @@ writeShellApplication {
 
     echo "==> Provisioning SOPS host SSH key..."
     ssh_dir="/mnt/etc/ssh"
+    persist_root=""
+    if mountpoint -q /mnt/persist; then
+      persist_root="/mnt/persist"
+      ssh_dir="$persist_root/etc/ssh"
+    fi
     host_key="$ssh_dir/ssh_host_ed25519_key"
     as_root ${coreutils}/bin/mkdir -p "$ssh_dir"
     as_root ${coreutils}/bin/chmod 0755 "$ssh_dir"
@@ -354,14 +359,23 @@ writeShellApplication {
     fi
 
     if [ "$setup_sbctl" -eq 1 ]; then
+      sbctl_target="/mnt/var/lib/sbctl"
+      if [ -n "$persist_root" ]; then
+        sbctl_target="$persist_root/var/lib/sbctl"
+      fi
       if [ -n "$sbctl_dir" ]; then
         echo "==> Restoring sbctl keys from $sbctl_dir..."
+        as_root ${coreutils}/bin/mkdir -p "$(dirname "$sbctl_target")"
+        as_root ${coreutils}/bin/cp -a "$sbctl_dir" "$sbctl_target"
+      elif as_root ${coreutils}/bin/test ! -f "$sbctl_target/keys/db/db.key"; then
+        echo "==> Generating Secure Boot signing keys in $sbctl_target..."
+        as_root ${coreutils}/bin/mkdir -p "$sbctl_target"
+        as_root ${sbctl}/bin/sbctl create-keys -d "$sbctl_target" -e "$sbctl_target/keys"
+      fi
+      if [ -n "$persist_root" ] && [ "$sbctl_target" != "/mnt/var/lib/sbctl" ]; then
         as_root ${coreutils}/bin/mkdir -p /mnt/var/lib
-        as_root ${coreutils}/bin/cp -a "$sbctl_dir" /mnt/var/lib/sbctl
-      elif as_root ${coreutils}/bin/test ! -f /mnt/var/lib/sbctl/keys/db/db.key; then
-        echo "==> Generating Secure Boot signing keys in /mnt/var/lib/sbctl..."
-        as_root ${coreutils}/bin/mkdir -p /mnt/var/lib/sbctl
-        as_root ${sbctl}/bin/sbctl create-keys -d /mnt/var/lib/sbctl -e /mnt/var/lib/sbctl/keys
+        as_root ${coreutils}/bin/rm -rf /mnt/var/lib/sbctl
+        as_root ${coreutils}/bin/cp -a "$sbctl_target" /mnt/var/lib/sbctl
       fi
     fi
 
@@ -388,6 +402,23 @@ writeShellApplication {
       echo "Promote the prepared SOPS files and wire their scopes into the repository before rebuilding."
     else
       as_root nixos-install --flake "$repo#$host" --no-root-passwd
+    fi
+
+    if [ -n "$persist_root" ]; then
+      echo "==> Seeding $persist_root state for first boot..."
+      if as_root ${coreutils}/bin/test ! -s "$persist_root/etc/machine-id"; then
+        as_root ${coreutils}/bin/mkdir -p "$persist_root/etc"
+        if as_root ${coreutils}/bin/test -s /mnt/etc/machine-id; then
+          as_root ${coreutils}/bin/cp -a /mnt/etc/machine-id "$persist_root/etc/machine-id"
+        else
+          tr -d '-' < /proc/sys/kernel/random/uuid | as_root ${coreutils}/bin/tee "$persist_root/etc/machine-id" >/dev/null
+          as_root ${coreutils}/bin/chmod 0444 "$persist_root/etc/machine-id"
+        fi
+      fi
+      if as_root ${coreutils}/bin/test -d /mnt/var/lib/nixos && as_root ${coreutils}/bin/test ! -d "$persist_root/var/lib/nixos"; then
+        as_root ${coreutils}/bin/mkdir -p "$persist_root/var/lib"
+        as_root ${coreutils}/bin/cp -a /mnt/var/lib/nixos "$persist_root/var/lib/nixos"
+      fi
     fi
 
     if [ "$setup_luks" -eq 1 ] && [ -e /dev/disk/by-partlabel/disk-main-luks ]; then

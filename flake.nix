@@ -1,12 +1,14 @@
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    preservation.url = "github:nix-community/preservation";
 
     sops-nix = {
       url = "github:Mic92/sops-nix";
@@ -15,12 +17,11 @@
 
     home-manager = {
       url = "github:nix-community/home-manager/master";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nvf = {
       url = "github:notashelf/nvf";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     import-tree.url = "github:denful/import-tree";
@@ -54,6 +55,18 @@
     opal.url = "github:hollowheap/opal";
 
     iridescent.url = "github:hollowheap/iridescent";
+
+    wallust-templates = {
+      url = "git+file:///home/hollowheap/repos/wallust-templates";
+      flake = false;
+    };
+
+    skills = {
+      url = "git+file:///home/hollowheap/repos/skills";
+      flake = false;
+    };
+
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs = inputs: import ./flake inputs;

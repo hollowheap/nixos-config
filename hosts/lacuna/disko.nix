@@ -57,6 +57,13 @@
                         "noatime"
                       ];
                     };
+                    "persist" = {
+                      mountpoint = "/persist";
+                      mountOptions = [
+                        "compress=zstd"
+                        "noatime"
+                      ];
+                    };
                     "swap" = {
                       mountpoint = "/.swapvol";
                       swap.swapfile.size = "16G";
