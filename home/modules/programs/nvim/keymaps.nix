@@ -10,6 +10,10 @@
       "n"
       "v"
     ];
+    nx = [
+      "n"
+      "x"
+    ];
   };
 in {
   programs.nvf.settings.vim = {
@@ -48,8 +52,8 @@ in {
           "rm" = "Multiply";
           "ro" = "Replace";
           "rs" = "Sort";
-          "rw" = "Search selection forward";
-          "rq" = "Search selection backward";
+          "ra" = "Align";
+          "rA" = "Align with preview";
 
           "<leader>" = "+Menu";
 
@@ -64,6 +68,7 @@ in {
           "<leader>as" = "Toggle suggestion";
 
           "<leader>l" = "+LSP";
+          "<leader>lj" = "Split/join toggle";
           "<leader>g" = "+Git";
           "<leader>gs" = "Stage hunk";
           "<leader>gr" = "Reset hunk";
@@ -75,7 +80,7 @@ in {
           "<leader>gt" = "Toggle line blame";
 
           "<leader>s" = "+Search";
-          "<leader>sx" = "+Diagnostics";
+          "<leader>st" = "Todo comments";
           "<leader>su" = "Undo history tree";
 
           "<leader>w" = "+Window";
@@ -131,11 +136,11 @@ in {
               length = 2;
             };
             "ddO" = {
-              message = mkLuaInline "function() return 'Use cc or S instead of ddO' end";
+              message = mkLuaInline "function() return 'Use cc instead of ddO' end";
               length = 3;
             };
             "ddo" = {
-              message = mkLuaInline "function() return 'Use cc or S instead of ddo' end";
+              message = mkLuaInline "function() return 'Use cc instead of ddo' end";
               length = 3;
             };
             "yyp" = {
@@ -190,7 +195,7 @@ in {
               message = mkLuaInline "function() return 'Use rU instead of gU' end";
               length = 2;
             };
-            "g?" = {
+            "g%?" = {
               message = mkLuaInline "function() return 'Use r? instead of g?' end";
               length = 2;
             };
@@ -210,7 +215,7 @@ in {
               message = mkLuaInline "function() return 'Use r8 instead of g8' end";
               length = 2;
             };
-            "g*" = {
+            "g%*" = {
               message = mkLuaInline "function() return 'Use rW instead of g*' end";
               length = 2;
             };
@@ -274,14 +279,13 @@ in {
       for _, lhs in ipairs({
         "gq", "gw", "*", "#", "g*", "g#", "gI", "gR", "gQ", "g&", "gs", "g8",
         "gu", "gU", "g~", "g?", "gv",
-        "ga", "gA",
       }) do
         nop({ "n", "v" }, lhs)
       end
 
       -- r is the +Operator prefix and s is the +Surround prefix; map bare r/s to <Nop>
-      set({ "n", "v" }, "r", "<Nop>", { noremap = true, desc = "+Operator" })
-      set({ "n", "v" }, "s", "<Nop>", { noremap = true, desc = "+Surround" })
+      set({ "n", "x" }, "r", "<Nop>", { noremap = true, desc = "+Operator" })
+      set({ "n", "x" }, "s", "<Nop>", { noremap = true, desc = "+Surround" })
 
       -- gi and go are mapped in normal mode to jumplist newer/older; clear in visual mode
       nop("v", "gi")
@@ -391,12 +395,6 @@ in {
         desc = "Jump forward (newer)";
       }
       {
-        key = "U";
-        mode = "n";
-        action = "<C-r>";
-        desc = "Redo";
-      }
-      {
         key = "Y";
         mode = "n";
         action = "y$";
@@ -418,19 +416,19 @@ in {
       # The r and s families
       {
         key = "r";
-        mode = modes.nv;
+        mode = modes.nx;
         action = "<Nop>";
         desc = "Operator";
       }
       {
         key = "s";
-        mode = modes.nv;
+        mode = modes.nx;
         action = "<Nop>";
         desc = "Surround";
       }
       {
         key = "rr";
-        mode = modes.nv;
+        mode = modes.nx;
         action = "r";
         desc = "Replace character";
       }
@@ -853,6 +851,34 @@ in {
         desc = "Quickfix List [snacks]";
       }
       {
+        key = "<leader>st";
+        lua = true;
+        action = "function() Snacks.picker.todo_comments() end";
+        mode = "n";
+        desc = "Todo comments [snacks]";
+      }
+      {
+        key = "]t";
+        lua = true;
+        action = "function() require('todo-comments').jump_next() end";
+        mode = "n";
+        desc = "Next todo comment";
+      }
+      {
+        key = "[t";
+        lua = true;
+        action = "function() require('todo-comments').jump_prev() end";
+        mode = "n";
+        desc = "Previous todo comment";
+      }
+      {
+        key = "<leader>j";
+        lua = true;
+        action = "function() require('mini.jump2d').start() end";
+        mode = modes.nx;
+        desc = "Jump 2D";
+      }
+      {
         key = "<leader>sc";
         lua = true;
         action = "function() Snacks.picker.lsp_incoming_calls() end";
@@ -1230,8 +1256,12 @@ in {
         { "rm", desc = "Multiply" },
         { "ro", desc = "Replace" },
         { "rs", desc = "Sort" },
-        { "rw", desc = "Search word forward" },
-        { "rq", desc = "Search word backward" },
+        { "ra", desc = "Align" },
+        { "rA", desc = "Align with preview" },
+        { "rw", desc = "Search word forward", mode = "n" },
+        { "rw", desc = "Search selection forward", mode = "x" },
+        { "rq", desc = "Search word backward", mode = "n" },
+        { "rq", desc = "Search selection backward", mode = "x" },
         { "rW", desc = "Search WORD forward" },
         { "rQ", desc = "Search WORD backward" },
         { "r8", desc = "Print hex UTF-8 bytes" },
@@ -1251,12 +1281,15 @@ in {
         { "rUU", desc = "Uppercase line" },
         { "r?", desc = "ROT13 encoding" },
         { "r??", desc = "ROT13 line" },
-        { "sa", desc = "Add surrounding" },
+        { "sa", desc = "Add surrounding", mode = { "n", "x" } },
         { "sd", desc = "Delete surrounding" },
         { "sr", desc = "Replace surrounding" },
         { "sf", desc = "Find right surrounding" },
         { "sF", desc = "Find left surrounding" },
         { "sh", desc = "Highlight surrounding" },
+        { "sn", desc = "Update n_lines" },
+        { "]x", desc = "Next git conflict" },
+        { "[x", desc = "Previous git conflict" },
         { "<C-r>", hidden = true },
         { "<C-e>", hidden = true },
         { "<C-y>", hidden = true },

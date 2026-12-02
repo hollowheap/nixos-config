@@ -36,10 +36,33 @@ in
           };
         };
       };
+      align = {
+        enable = true;
+        setupOpts.mappings = {
+          start = "ra";
+          start_with_preview = "rA";
+        };
+      };
       bracketed.enable = true;
       comment.enable = false;
       icons.enable = true;
-      jump2d.enable = true;
+      jump2d = {
+        enable = true;
+        setupOpts.mappings.start_jumping = "";
+      };
+      move = {
+        enable = true;
+        setupOpts.mappings = {
+          left = "<M-H>";
+          right = "<M-L>";
+          down = "<M-J>";
+          up = "<M-K>";
+          line_left = "<M-H>";
+          line_right = "<M-L>";
+          line_down = "<M-J>";
+          line_up = "<M-K>";
+        };
+      };
       operators = {
         enable = true;
         setupOpts = {
@@ -62,7 +85,23 @@ in
           };
         };
       };
+      trailspace.enable = true;
       visits.enable = true;
     };
+
+    autocmds = [
+      {
+        event = [ "BufWritePre" ];
+        group = "UserAutocmds";
+        desc = "Trim trailing whitespace on save";
+        callback = mkLuaInline ''
+          function(ev)
+            if vim.bo[ev.buf].buftype == "" and _G.MiniTrailspace then
+              _G.MiniTrailspace.trim()
+            end
+          end
+        '';
+      }
+    ];
   };
 }

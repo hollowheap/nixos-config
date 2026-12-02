@@ -59,7 +59,7 @@
         enable = true;
         setupOpts = {
           disable_keymaps = false;
-          disable_inline_completion = false;
+          disable_inline_completion = true;
           keymaps = {
             accept_suggestion = "<M-l>";
             clear_suggestion = "<C-]>";
@@ -120,6 +120,7 @@
             auto_show = true;
           };
         };
+        signature.enabled = true;
       };
       sourcePlugins = {
         blink-cmp-avante = {
