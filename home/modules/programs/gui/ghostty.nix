@@ -12,6 +12,8 @@
       theme = "wallust";
       background-opacity = 1.0;
       notify-on-command-finish = "unfocused";
+      window-padding-balance = true;
+      shell-integration-features = "no-cursor,sudo,title";
       font-family = [
         config.styles.fonts.monospace.name
         config.styles.fonts.emoji.name
@@ -22,6 +24,8 @@
       copy-on-select = true;
       clipboard-paste-protection = true;
       clipboard-trim-trailing-spaces = true;
+      confirm-close-surface = false;
+      mouse-hide-while-typing = true;
 
       # Clear default keybinds to protect tmux/neovim shortcuts (Alt+1..9, splits),
       # while explicitly re-enabling essential terminal utilities:
@@ -57,6 +61,7 @@
         "ctrl+shift+p=toggle_command_palette"
         "ctrl+shift+f=start_search"
         "ctrl+shift+i=inspector:toggle"
+        "shift+enter=text:\\x1b[13;2u"
 
         # Scrollback
         "shift+page_up=scroll_page_up"

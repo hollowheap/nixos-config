@@ -31,11 +31,20 @@ in
       rg -q "hollow-nv-colorscript --animate" home/modules/programs/nvim/snacks.nix
       test -f home/modules/ai/options.nix
       test -f home/modules/ai/agents.nix
+      rg -q -F 'agentRules = agent: builtins.filter (matchesCaps agent) cfg.rules;' home/modules/ai/options.nix
+      rg -q -F '(agent.role == "subagent" && d.target == "primary")' home/modules/ai/options.nix
+      rg -q -F 'dropDisciplineRules.search = ["batch"];' home/modules/programs/codex.nix
+      rg -U -q 'code-reviewer = \{[\s\S]*?write = true;' home/modules/ai/agents.nix
+      rg -q -F 'apply minimal fixes for confirmed issues' home/modules/ai/agents.nix
+      no_match -q -F 'never edits code' home/modules/ai/agents.nix
       test -f .artifacts/REPOMAP.md
       ! test -e pkgs/repomap.nix
       ! test -e .artifacts/repomap.md
       no_match -q 'repomap' home/modules/ai/hooks.nix
       no_match -q 'repomap' home/modules/programs/kiro-cli.nix
+      rg -q -F 'primary = "claude-opus-5.5";' home/modules/programs/kiro-cli.nix
+      rg -q -F 'worker = "claude-haiku-5.5";' home/modules/programs/kiro-cli.nix
+      no_match -q -F 'claude-sonnet-5.5' home/modules/programs/kiro-cli.nix
       no_match -q 'repomap' .artifacts/ARCHITECTURE.md
       test -f home/modules/programs/thunderbird-accounts.nix
       test -f modules/options/desktop.nix
@@ -65,6 +74,7 @@ in
       test -f home/modules/programs/nvim/diagrams.nix
       rg -q "./nvim/diagrams.nix" home/modules/programs/nvim.nix
       rg -q "diagram.nvim" lib/unfree.nix
+      rg -q -F 'teams-for-linux' home/modules/programs/gui/packages.nix
       rg -q -F "import ../lib/unfree.nix" flake/default.nix
 
       ! test -e home/cli.nix
@@ -79,7 +89,7 @@ in
       rg -q "splitFrontmatter" lib/ai-skills.nix
       rg -q "readReferenceFiles" lib/ai-skills.nix
       ! test -e pkgs/ui-probe.nix
-      ! test -e assets/skills/opal
+      ! test -e ${src.inputs.skills}/skills/opal
       rg -q "inputs.opal.packages" home/modules/cli/utilities.nix
       rg -q "libnotify" home/modules/cli/utilities.nix
       rg -q "programs.claude-code" home/modules/programs/claude-code.nix
@@ -91,6 +101,15 @@ in
       for adapter in codex antigravity crush hermes; do
         no_match -q 'dropHooks' home/modules/programs/$adapter.nix
       done
+      rg -q -F 'model = "Orchestrator (Neon)";' home/modules/programs/antigravity.nix
+      rg -q -F 'planner = "Gemini 4 Neon (Medium)";' home/modules/programs/antigravity.nix
+      rg -q -F 'executor = "Gemini 4 Hydrogen (Medium)";' home/modules/programs/antigravity.nix
+      no_match -q -F 'Planner:' home/modules/programs/antigravity.nix
+      no_match -q -F 'Executor:' home/modules/programs/antigravity.nix
+      rg -q -F 'primary = "inherit";' home/modules/programs/antigravity.nix
+      rg -q -F 'invoke_subagent' home/modules/programs/antigravity.nix
+      rg -q -F 'agents = agent.availableAgents;' home/modules/programs/antigravity.nix
+      rg -q -F 'mapAttrsToList mkAgent config.ai.agents' home/modules/programs/antigravity.nix
       rg -q 'pre-tool' home/modules/ai/hooks.nix
       rg -q 'ai-git-policy' home/modules/ai/hooks.nix
       rg -q "music.youtube.com" home/modules/programs/gui/zen-browser.nix
@@ -109,6 +128,9 @@ in
       no_match -q "LIBVA_DRIVER_NAME" home/modules/environment/session.nix
       rg -q "LIBVA_DRIVER_NAME" hardware/nvidia.nix
       rg -q "desktop.actions" home/modules/programs/hyprland/keybinds.nix
+      rg -q -F 'wallpaper.command = "noctalia msg panel-toggle wallpaper";' home/modules/programs/noctalia.nix
+      rg -q -F '(act "wallpaper")' home/modules/programs/hyprland/keybinds.nix
+      rg -q -F '"SUPER + W"' home/modules/programs/hyprland/keybinds.nix
       rg -q "desktop.windowRules" home/modules/programs/hyprland/hyprland.nix
       rg -q "zen-auth-popups" home/modules/programs/gui/zen-browser.nix
       rg -q "screenshare-picker" home/modules/environment/rules.nix
@@ -118,7 +140,7 @@ in
       no_match -q 'statusline-model-effort\.ts' home/modules/programs/pi-coding-agent.nix
       no_match -q 'SYSTEM\.md' home/modules/programs/pi-coding-agent.nix
       rg -q 'extensions/system-prompt-docs\.ts' home/modules/programs/pi-coding-agent.nix
-      rg -q 'event\.systemPromptOptions\.sections\.docs' home/modules/programs/pi-coding-agent.nix
+      rg -q 'event\.systemPromptOptions\.sections\.docs' home/modules/programs/pi-extensions/system-prompt-docs.ts
       rg -q 'agents: \$\{concatStringsSep' home/modules/programs/pi-coding-agent.nix
       no_match -q 'pi-statusline\.json' home/modules/programs/pi-coding-agent.nix
       no_match -q 'exposure' home/modules/ai/options.nix
@@ -126,7 +148,24 @@ in
       rg -q 'exposure = "codemode"' home/lib/ai-render.nix
       rg -q 'enabled = true;' home/modules/ai/options.nix
       rg -q 'aiRender.renderMcpServers config.programs.mcp.servers' home/modules/programs/pi-coding-agent.nix
-      rg -q 'model = "opencode/jev-1.13-free"' home/modules/programs/pi-coding-agent.nix
+      rg -q 'model = "perplexity/pplx-decider-v1.3:free"' home/modules/programs/pi-coding-agent.nix
+      rg -q 'enabledModels = \[' home/modules/programs/pi-coding-agent.nix
+      rg -q -F '"openai-codex/gpt-6-luna"' home/modules/programs/pi-coding-agent.nix
+      no_match -q -F '"openai-codex/*"' home/modules/programs/pi-coding-agent.nix
+      no_match -q -F '"opencode-go/' home/modules/programs/pi-coding-agent.nix
+      rg -q -F '"openrouter/*/*:free"' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'defaultProvider = "openai-codex";' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'agentModel = "gpt-6-luna";' home/modules/programs/codex.nix
+      no_match -q 'gpt-6\.1-terra|gpt-6\.2-sol' home/modules/programs/codex.nix
+      no_match -q 'gpt-5\.6' home/modules/programs/pi-coding-agent.nix
+      no_match -q -F '"opencode/' home/modules/programs/pi-coding-agent.nix
+      rg -U -q 'sandbox = \{\s*enabled = false;' home/modules/programs/pi-coding-agent.nix
+      no_match -U -q 'sandbox = \{\s*enabled = true;' home/modules/programs/pi-coding-agent.nix
+      rg -q 'tui\.json' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'borderStyle = "rounded";' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'surface = "transparent";' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'thinkingVerbosity = "medium";' home/modules/programs/pi-coding-agent.nix
+      rg -q -F 'toolVerbosity = "medium";' home/modules/programs/pi-coding-agent.nix
     no_match -q 'mcpServers' home/modules/programs/pi-coding-agent.nix
       no_match -q 'defaultTools' home/modules/programs/pi-coding-agent.nix
       no_match -q 'type = "thinking"' home/modules/programs/pi-coding-agent.nix
@@ -155,7 +194,7 @@ in
       rg -q 'CLAUDE_CODE_DISABLE_BUNDLED_SKILLS' home/modules/programs/claude-code.nix
       rg -q 'CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS' home/modules/programs/claude-code.nix
       rg -q 'CLAUDE_CODE_SUBAGENT_MODEL' home/modules/programs/claude-code.nix
-      no_match -q '"Agent\(general-purpose\)"' home/modules/programs/claude-code.nix
+      rg -q '"Agent\(general-purpose\)"' home/modules/programs/claude-code.nix
       rg -q 'Agent\(claude-code-guide\)' home/modules/programs/claude-code.nix
       rg -q 'disableArtifact = true;' home/modules/programs/claude-code.nix
       rg -q 'editorMode = "normal";' home/modules/programs/claude-code.nix
@@ -163,6 +202,7 @@ in
       rg -q 'outputStyle = "default";' home/modules/programs/claude-code.nix
       rg -q 'workflowKeywordTriggerEnabled = false;' home/modules/programs/claude-code.nix
       no_match -q 'tierModelFor "claude-code"' home/modules/programs/claude-code.nix
+      rg -q -F 'light = "low";' home/modules/programs/claude-code.nix
       no_match -q 'effortLevel\s*=' home/modules/programs/claude-code.nix
       no_match -q '"budgets"' home/modules/programs/pi-coding-agent.nix
       no_match -q 'type = "clock"' home/modules/programs/pi-coding-agent.nix
@@ -188,7 +228,7 @@ in
       rg -q 'drift' pkgs/wallust-palette.py
       rg -q 'def neutral' pkgs/wallust-palette.py
       rg -q '"color0": "#000000"' pkgs/wallust-palette.py
-      rg -q 'IDW_POWER = 1' pkgs/wallust-palette.py
+      rg -q 'IDW_POWER = 2' pkgs/wallust-palette.py
       rg -q 'def proximity' pkgs/wallust-palette.py
       rg -q 'def tier_ratio' pkgs/wallust-palette.py
       no_match -q -P 'print\((?!.*file=sys\.stderr)' pkgs/wallust-palette.py
@@ -210,24 +250,24 @@ in
       no_match -q -e "-builtin:mcp" home/modules/programs/pi-coding-agent.nix
       rg -q -e "-builtin:llama.cpp" home/modules/programs/pi-coding-agent.nix
       rg -q "bind C-g send-keys C-g" home/modules/terminal/tmux.nix
-      rg -q "bind l send-keys l" home/modules/terminal/tmux.nix
+      rg -q "set -s escape-time 0" home/modules/terminal/tmux.nix
       rg -q "@continuum-save-interval '5'" home/modules/terminal/tmux.nix
       rg -q "@resurrect-strategy-nvim 'session'" home/modules/terminal/tmux.nix
       rg -q "continuum_save.sh" home/modules/terminal/tmux.nix
       rg -q 'List all key bindings' home/modules/terminal/tmux.nix
       rg -q 'list-keys -T prefix' home/modules/terminal/tmux.nix
       rg -q "unbind -q g" home/modules/terminal/tmux.nix
-      rg -q "bind -n C-g display-popup" home/modules/terminal/tmux.nix
-      rg -q "bind -n C-y display-popup" home/modules/terminal/tmux.nix
-      rg -q "bind -n C-b display-popup" home/modules/terminal/tmux.nix
+      rg -q 'bind -N "Lazygit" g display-popup' home/modules/terminal/tmux.nix
+      rg -q 'bind -N "Yazi" y display-popup' home/modules/terminal/tmux.nix
+      rg -q 'bind -N "btop" b display-popup' home/modules/terminal/tmux.nix
+      rg -q 'bind -N "Lazydocker" d display-popup' home/modules/terminal/tmux.nix
+      no_match -q "bind -n C-g display-popup" home/modules/terminal/tmux.nix
+      no_match -q "bind -n C-y display-popup" home/modules/terminal/tmux.nix
+      no_match -q "bind -n C-b display-popup" home/modules/terminal/tmux.nix
       no_match -q "bind C-g display-popup" home/modules/terminal/tmux.nix
-      no_match -q "bind g display-popup" home/modules/terminal/tmux.nix
-      no_match -q "bind y display-popup" home/modules/terminal/tmux.nix
-      no_match -q "bind b display-popup" home/modules/terminal/tmux.nix
-      no_match -q "bind t display-popup" home/modules/terminal/tmux.nix
       rg -q "bind -n C-p previous-window" home/modules/terminal/tmux.nix
-      rg -q ']4;7;#e0e0e0' assets/wallust-templates/sequences
-      rg -q ']4;8;#2e2e2e' assets/wallust-templates/sequences
+      rg -q ']4;7;\{\{color7\}\}' ${src.inputs.wallust-templates}/sequences
+      rg -q ']4;8;\{\{color8\}\}' ${src.inputs.wallust-templates}/sequences
       rg -q 'FZF_DEFAULT_OPTS_FILE' home/modules/cli/utilities.nix
       rg -q 'fzf/colors' home/modules/cli/utilities.nix
       rg -q 'template = "fzf"' home/modules/programs/wallust.nix
@@ -237,20 +277,20 @@ in
       no_match -q '.config/codex/themes' home/modules/programs/codex.nix
       rg -q 'template = "claude-code.json"' home/modules/programs/claude-code.nix
       rg -q 'theme = "custom:wallust"' home/modules/programs/claude-code.nix
-      test -f assets/wallust-templates/claude-code.json
-      rg -q -F '"claude": "{{color12}}"' assets/wallust-templates/claude-code.json
-      rg -q -F '"text": "#e0e0e0"' assets/wallust-templates/claude-code.json
-      rg -q -F '"userMessageBackground": "#1a1a1a"' assets/wallust-templates/claude-code.json
+      test -f ${src.inputs.wallust-templates}/claude-code.json
+      rg -q -F '"claude": "{{color12}}"' ${src.inputs.wallust-templates}/claude-code.json
+      rg -q -F '"text": "{{color7}}"' ${src.inputs.wallust-templates}/claude-code.json
+      rg -q -F '"userMessageBackground": "#1a1a1a"' ${src.inputs.wallust-templates}/claude-code.json
       rg -q 'template = "opencode.json"' home/modules/programs/opencode.nix
-      test -f assets/wallust-templates/opencode.json
-      rg -q -F '"syntaxKeyword": "{{color4}}"' assets/wallust-templates/opencode.json
-      rg -q -F '"text": "#e0e0e0"' assets/wallust-templates/opencode.json
-      rg -q -F '"border": "#2e2e2e"' assets/wallust-templates/opencode.json
-      test -f assets/wallust-templates/fzf
-      rg -q -F -- '--color=fg:#e0e0e0' assets/wallust-templates/fzf
-      no_match -q '\{\{\s*color(7|8)\b' assets/wallust-templates
+      test -f ${src.inputs.wallust-templates}/opencode.json
+      rg -q -F '"syntaxKeyword": "{{color4}}"' ${src.inputs.wallust-templates}/opencode.json
+      rg -q -F '"text": "{{color7}}"' ${src.inputs.wallust-templates}/opencode.json
+      rg -q -F '"border": "{{color8}}"' ${src.inputs.wallust-templates}/opencode.json
+      test -f ${src.inputs.wallust-templates}/fzf
+      rg -q -F -- '--color=fg:{{color7}}' ${src.inputs.wallust-templates}/fzf
+      no_match -q '#e0e0e0|#2e2e2e' ${src.inputs.wallust-templates}
       for template in bat.tmTheme btop.theme claude-code.json crush.json delta.gitconfig flavor.toml fzf ghostty lazygit.yml nvim-colors.lua opencode.json sequences starship-palette.toml; do
-        test -f "assets/wallust-templates/$template"
+        test -f "${src.inputs.wallust-templates}/$template"
       done
       rg -q 'template = "bat.tmTheme"' home/modules
       rg -q 'template = "btop.theme"' home/modules
@@ -279,23 +319,29 @@ in
       rg -q "config.desktop.primaryScale" roles/desktop/system/default.nix
       rg -q "config.desktop.fonts" home/modules/styles/fonts.nix
       no_match -q "stylix" flake.nix
-      rg -q 'aiRender\.wrapWithOpenCodeKey "crush"' home/modules/programs/crush.nix
-      rg -q 'providers\."opencode-go"\.api_key = "\$OPENCODE_API_KEY"' home/modules/programs/crush.nix
-      rg -q 'aiRender\.wrapWithOpenCodeKey "opencode"' home/modules/programs/opencode.nix
-      rg -q -F 'wrapWithOpenCodeKey "pi" pkgs.pi-coding-agent ["opencode-go"]' home/modules/programs/pi-coding-agent.nix
+      rg -q 'aiRender\.wrapWithKeys "crush"' home/modules/programs/crush.nix
+      rg -q 'gemini\.api_key = "\$GEMINI_API_KEY"' home/modules/programs/crush.nix
+      no_match -q 'opencode-go' home/modules/programs/crush.nix
+      rg -q 'aiRender\.wrapWithKeys "opencode"' home/modules/programs/opencode.nix
+      rg -q 'disabled_providers = \["opencode-go"\];' home/modules/programs/opencode.nix
+      rg -q 'aiRender\.wrapWithKeys "pi"' home/modules/programs/pi-coding-agent.nix
+      rg -q -F '"google/*"' home/modules/programs/pi-coding-agent.nix
+      rg -q 'GEMINI_API_KEY = "google-ai-studio"' home/modules/programs/pi-coding-agent.nix
+      rg -q 'emit_key GEMINI_API_KEY google-ai-studio' home/modules/programs/hermes.nix
       no_match -q 'hideThinkingBlock' home/modules/programs/pi-coding-agent.nix
       no_match -q 'auth\.json' home/modules/programs/pi-coding-agent.nix
       no_match -q '_load_ai_keys|_ensure_ai_keys_preexec|load-ai-keys' home/modules/terminal/zsh.nix
       no_match -q '\.artifacts/context\.md' home/modules/ai/rules.nix
+      no_match -q -F 'orchestrator-roles' home/modules/ai/rules.nix
       no_match -q 'ste100 =' home/modules/ai/disciplines.nix
       rg -q 'Zero prose, greetings, or recaps' home/modules/ai/disciplines.nix
       rg -q 'objdump' home/modules/ai/disciplines.nix
       rg -q 'Omit a line that has no content' home/modules/ai/disciplines.nix
       rg -q 'dropDisciplines = \["search"\];' home/modules/programs/claude-code.nix
-      ! test -e skills/configure-nixos
+      ! test -e ${src.inputs.skills}/skills/configure-nixos
       test -f .agents/skills/configure-nixos/SKILL.md
       test -L .claude/skills/configure-nixos
-      rg -q 'disable-model-invocation: true' skills/ship-changes/SKILL.md
+      rg -q 'disable-model-invocation: true' ${src.inputs.skills}/skills/ship-changes/SKILL.md
       rg -q 'compaction =' home/modules/ai/options.nix
       rg -q 'CLAUDE_CODE_AUTO_COMPACT_WINDOW' home/modules/programs/claude-code.nix
       rg -q 'model_auto_compact_token_limit' home/modules/programs/codex.nix
@@ -375,7 +421,7 @@ in
       rg -q '\{\s*"s",\s*mode\s*=' home/modules/programs/nvim/keymaps.nix
       rg -q 'key = "rW"' home/modules/programs/nvim/keymaps.nix
       rg -q 'key = "rQ"' home/modules/programs/nvim/keymaps.nix
-      rg -q '\{ "sa", desc = "Add surrounding" \}' home/modules/programs/nvim/keymaps.nix
+      rg -q '\{ "sa", desc = "Add surrounding", mode = \{ "n", "x" \} \}' home/modules/programs/nvim/keymaps.nix
       no_match -q '"gege"' home/modules/programs/nvim/keymaps.nix
       rg -q 'ghost_text.enabled = true;' home/modules/programs/nvim/completion.nix
 

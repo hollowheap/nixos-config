@@ -9,24 +9,7 @@ in {
   programs.nvf.settings.vim = {
     theme = {
       enable = true;
-      base16-colors = {
-        base00 = "#000000";
-        base01 = "#1a1a1a";
-        base02 = "#2e2e2e";
-        base03 = "#555555";
-        base04 = "#888888";
-        base05 = "#e0e0e0";
-        base06 = "#eeeeee";
-        base07 = "#ffffff";
-        base08 = "#ff5555";
-        base09 = "#ffaa00";
-        base0A = "#ffff55";
-        base0B = "#55ff55";
-        base0C = "#55ffff";
-        base0D = "#5555ff";
-        base0E = "#ff55ff";
-        base0F = "#aa55ff";
-      };
+      base16-colors = import ../../../../lib/base16-default-dark.nix;
       name = "base16";
     };
 
@@ -40,11 +23,6 @@ in {
       nvim-highlight-colors.enable = true;
       colorful-menu-nvim.enable = true;
       modes-nvim.enable = true;
-    };
-
-    visuals = {
-      fidget-nvim.enable = true;
-      fidget-nvim.setupOpts.notification.override_vim_notify = false;
     };
 
     statusline.lualine = {
@@ -309,8 +287,135 @@ in {
         wallust.setup()
       end
 
-      ${config.styles.pills.lualine.init}
-      ${config.styles.pills.incline.init}
+      _G.pills = _G.pills or {}
+
+      local function get_contrast_fg(hex, dark_fg, light_fg)
+        dark_fg = dark_fg or "#000000"
+        light_fg = light_fg or "#ffffff"
+        if not hex or type(hex) ~= "string" or #hex < 7 or hex:sub(1, 1) ~= "#" then
+          return dark_fg
+        end
+        local r = tonumber(hex:sub(2, 3), 16) or 0
+        local g = tonumber(hex:sub(4, 5), 16) or 0
+        local b = tonumber(hex:sub(6, 7), 16) or 0
+        local luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        return luminance >= 0.55 and dark_fg or light_fg
+      end
+
+      _G.pills.get_contrast_fg = get_contrast_fg
+
+      local function clean_id(s)
+        if not s then return "none" end
+        return (tostring(s):gsub("[^%w_]", ""))
+      end
+
+      _G.pills.mode = function(content, color, bar_bg)
+        if not content or content == "" then return "" end
+        color = color or "#7677aa"
+        bar_bg = bar_bg or "#000000"
+        local fg = get_contrast_fg(color, "#000000", "#ffffff")
+
+        local hl_id = "PillMode_" .. clean_id(color) .. "_" .. clean_id(fg) .. "_" .. clean_id(bar_bg)
+        vim.api.nvim_set_hl(0, hl_id .. "_Cap",  { fg = color, bg = bar_bg })
+        vim.api.nvim_set_hl(0, hl_id .. "_Body", { fg = fg, bg = color, bold = true })
+
+        return string.format("%%#%s_Cap#${config.styles.pills.symbols.left}%%#%s_Body# %s %%#%s_Cap#${config.styles.pills.symbols.right}",
+          hl_id, hl_id, content, hl_id)
+      end
+
+      _G.pills.left = function(icon, content, accent, bar_bg, content_bg, content_fg)
+        if not content or content == "" then return "" end
+        accent = accent or "#7677aa"
+        bar_bg = bar_bg or "#000000"
+        content_bg = content_bg or "${config.styles.pills.charcoal}"
+        content_fg = content_fg or "${config.styles.pills.charcoalFg}"
+        local icon_fg = get_contrast_fg(accent, "#000000", "#ffffff")
+
+        local icon_str = tostring(icon or "")
+        if not icon_str:match("%s$") then
+          icon_str = icon_str .. " "
+        end
+
+        local hl_id = "PillLeft_" .. clean_id(accent) .. "_" .. clean_id(content_bg) .. "_" .. clean_id(bar_bg) .. "_" .. clean_id(content_fg) .. "_" .. clean_id(icon_fg)
+        vim.api.nvim_set_hl(0, hl_id .. "_LeftCap",  { fg = accent, bg = bar_bg })
+        vim.api.nvim_set_hl(0, hl_id .. "_Icon",     { fg = icon_fg, bg = accent })
+        vim.api.nvim_set_hl(0, hl_id .. "_Body",     { fg = content_fg, bg = content_bg })
+        vim.api.nvim_set_hl(0, hl_id .. "_RightCap", { fg = content_bg, bg = bar_bg })
+
+        return string.format("%%#%s_LeftCap#${config.styles.pills.symbols.left}%%#%s_Icon#%s%%#%s_Body# %s %%#%s_RightCap#${config.styles.pills.symbols.right}",
+          hl_id, hl_id, icon_str, hl_id, content, hl_id)
+      end
+
+      _G.pills.right = function(content, icon, accent, bar_bg, content_bg, content_fg)
+        if not content or content == "" then return "" end
+        accent = accent or "#7677aa"
+        bar_bg = bar_bg or "#000000"
+        content_bg = content_bg or "${config.styles.pills.charcoal}"
+        content_fg = content_fg or "${config.styles.pills.charcoalFg}"
+        local icon_fg = get_contrast_fg(accent, "#000000", "#ffffff")
+
+        local icon_str = tostring(icon or "")
+        if not icon_str:match("^%s") then
+          icon_str = " " .. icon_str
+        end
+
+        local hl_id = "PillRight_" .. clean_id(accent) .. "_" .. clean_id(content_bg) .. "_" .. clean_id(bar_bg) .. "_" .. clean_id(content_fg) .. "_" .. clean_id(icon_fg)
+        vim.api.nvim_set_hl(0, hl_id .. "_LeftCap",  { fg = content_bg, bg = bar_bg })
+        vim.api.nvim_set_hl(0, hl_id .. "_Body",     { fg = content_fg, bg = content_bg })
+        vim.api.nvim_set_hl(0, hl_id .. "_Icon",     { fg = icon_fg, bg = accent })
+        vim.api.nvim_set_hl(0, hl_id .. "_RightCap", { fg = accent, bg = bar_bg })
+
+        return string.format("%%#%s_LeftCap#${config.styles.pills.symbols.left}%%#%s_Body# %s %%#%s_Icon#%s%%#%s_RightCap#${config.styles.pills.symbols.right}",
+          hl_id, hl_id, content, hl_id, icon_str, hl_id)
+      end
+
+      _G.pills.incline = {
+        left = function(icon, content, accent, content_bg, content_fg, icon_fg)
+          if not content or content == "" then return "" end
+          accent = accent or "#7677aa"
+          content_bg = content_bg or "${config.styles.pills.charcoal}"
+          content_fg = content_fg or "${config.styles.pills.charcoalFg}"
+          icon_fg = icon_fg or get_contrast_fg(accent, "#000000", "#ffffff")
+
+          local icon_str = tostring(icon or "")
+          if not icon_str:match("%s$") then
+            icon_str = icon_str .. " "
+          end
+
+          return {
+            { "${config.styles.pills.symbols.left}", guifg = accent },
+            { icon_str, guifg = icon_fg, guibg = accent },
+            { " " .. content .. " ", guifg = content_fg, guibg = content_bg },
+            { "${config.styles.pills.symbols.right}", guifg = content_bg },
+          }
+        end,
+
+        right = function(content, icon, accent, content_bg, content_fg, icon_fg)
+          if not content or content == "" then return "" end
+          accent = accent or "#7677aa"
+          content_bg = content_bg or "${config.styles.pills.charcoal}"
+          content_fg = content_fg or "${config.styles.pills.charcoalFg}"
+          icon_fg = icon_fg or get_contrast_fg(accent, "#000000", "#ffffff")
+
+          local icon_str = tostring(icon or "")
+          if not icon_str:match("^%s") then
+            icon_str = " " .. icon_str
+          end
+
+          return {
+            { "${config.styles.pills.symbols.left}", guifg = content_bg },
+            { " " .. content .. " ", guifg = content_fg, guibg = content_bg },
+            { icon_str, guifg = icon_fg, guibg = accent },
+            { "${config.styles.pills.symbols.right}", guifg = accent },
+          }
+        end,
+      }
+
+      setmetatable(_G.pills.incline, {
+        __call = function(_, ...)
+          return _G.pills.incline.left(...)
+        end,
+      })
       _G.mk_pill = _G.pills.left
 
       _G.update_lualine_theme = function()

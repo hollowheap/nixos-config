@@ -8,25 +8,17 @@
 
   aiRender = config.ai.render;
 
-  flash = "opencode-go/deepseek-v4.1-flash";
-  free = "opencode-go/hy4-flash-free";
+  luna = "openai-codex/gpt-6-luna";
 
-  models = {
-    architect = flash;
-    engineer = flash;
-    worker = flash;
-    scout = free;
-    researcher = free;
-    code-reviewer = free;
+  models = aiRender.mkRoleMap {
+    primary = luna;
   };
 
-  efforts = {
-    architect = "max";
-    engineer = "max";
+  efforts = aiRender.mkRoleMap {
+    primary = "xhigh";
     worker = "high";
-    scout = "high";
-    researcher = "high";
-    code-reviewer = "high";
+    light = "low";
+    overrides.code-reviewer = "high";
   };
 
   configDir = config.programs.pi-coding-agent.configDir;
@@ -94,13 +86,13 @@
     };
     sections = {
       a = [
-        (config.styles.pills.pi.mode {
+        (pi.mode {
           type = "mode-guard";
           accent = "bright-yellow";
         })
       ];
       b = [
-        (config.styles.pills.pi.left {
+        (pi.left {
           icon = "󰘧";
           component = {
             type = "agent";
@@ -109,8 +101,18 @@
           bold = false;
         })
       ];
+      c = [
+        (pi.left {
+          icon = "";
+          component = {
+            type = "git_branch";
+          };
+          accent = "bright-cyan";
+          bold = false;
+        })
+      ];
       d = [
-        (config.styles.pills.pi.left {
+        (pi.left {
           icon = "";
           component = {
             type = "cwd";
@@ -122,7 +124,7 @@
         })
       ];
       w = [
-        (config.styles.pills.pi.right {
+        (pi.right {
           icon = "󰚩";
           component = {
             type = "model-effort";
@@ -132,7 +134,7 @@
         })
       ];
       y = [
-        (config.styles.pills.pi.right {
+        (pi.right {
           icon = "󰕲";
           component = {
             type = "tokens";
@@ -142,7 +144,7 @@
           accent = "bright-blue";
           bold = false;
         })
-        (config.styles.pills.pi.right {
+        (pi.right {
           icon = "󰍛";
           component = {
             type = "context";
@@ -150,7 +152,7 @@
           accent = "bright-green";
           bold = false;
         })
-        (config.styles.pills.pi.right {
+        (pi.right {
           icon = "󰃖";
           component = {
             type = "cost";
@@ -159,7 +161,7 @@
           accent = "bright-green";
           bold = false;
         })
-        (config.styles.pills.pi.right {
+        (pi.right {
           icon = "󰇁";
           component = {
             type = "usage-pct";
@@ -174,130 +176,57 @@
   usagePctExtensionFile = [
     {
       name = "${configDir}/extensions/statusline-usage-pct.ts";
-      value.text = ''
-        export function formatUsagePercent(usageText: string | undefined): string {
-          if (!usageText) return "";
-          const match = /^\s*\$?([\d.,]+)\s*\/\s*\$?([\d.,]+)\s*$/.exec(usageText);
-          if (!match) return "";
-          const spent = Number.parseFloat(match[1].replaceAll(",", ""));
-          const cap = Number.parseFloat(match[2].replaceAll(",", ""));
-          if (!Number.isFinite(spent) || !Number.isFinite(cap) || cap <= 0) return "";
-          return Math.round((spent / cap) * 100) + "%";
-        }
-
-        function readBranchUsagePercent(sessionManager: any): string {
-          const branch = sessionManager?.getBranch?.();
-          if (!Array.isArray(branch)) return "";
-          let latest:
-            | { totalCost?: unknown; budgetCap?: unknown; subagents?: unknown }
-            | undefined;
-          for (const entry of branch) {
-            if (
-              entry &&
-              entry.type === "custom" &&
-              entry.customType === "hollowheap.usage" &&
-              entry.data &&
-              typeof entry.data === "object"
-            ) {
-              latest = entry.data;
-            }
-          }
-          const cap =
-            typeof latest?.budgetCap === "number" ? latest.budgetCap : undefined;
-          if (cap === undefined || !Number.isFinite(cap) || cap <= 0) return "";
-          let spent =
-            typeof latest?.totalCost === "number" &&
-            Number.isFinite(latest.totalCost)
-              ? latest.totalCost
-              : 0;
-          if (Array.isArray(latest?.subagents)) {
-            for (const sub of latest.subagents) {
-              if (
-                sub &&
-                sub.available &&
-                typeof sub.cost === "number" &&
-                Number.isFinite(sub.cost)
-              ) {
-                spent += sub.cost;
-              }
-            }
-          }
-          return Math.round((spent / cap) * 100) + "%";
-        }
-
-        export default function (pi: any): void {
-          let lastCtx: any;
-          let lastText = "";
-          let forwardingRequest = false;
-
-          const emitPct = (text: string): void => {
-            if (text === lastText) return;
-            lastText = text;
-            pi.events.emit("statusline:values", {
-              name: "usage-pct",
-              text,
-            });
-          };
-
-          pi.events.on("statusline:values", (data: unknown) => {
-            if (!data || typeof data !== "object") return;
-            const payload = data as { name?: unknown; text?: unknown };
-            if (payload.name !== "usage" || typeof payload.text !== "string") {
-              return;
-            }
-            emitPct(formatUsagePercent(payload.text));
-          });
-
-          pi.on("session_start", (_event: unknown, ctx: any) => {
-            lastCtx = ctx;
-            lastText = readBranchUsagePercent(ctx?.sessionManager);
-            pi.events.emit("statusline:values", {
-              name: "usage-pct",
-              text: lastText,
-            });
-          });
-
-          pi.on("session_tree", (_event: unknown, ctx: any) => {
-            lastCtx = ctx;
-            lastText = readBranchUsagePercent(ctx?.sessionManager);
-            pi.events.emit("statusline:values", {
-              name: "usage-pct",
-              text: lastText,
-            });
-          });
-
-          pi.on("session_shutdown", () => {
-            emitPct("");
-          });
-
-          pi.events.on("statusline:request", (data: unknown) => {
-            const req = data as { names?: unknown } | undefined;
-            if (
-              req?.names &&
-              (!Array.isArray(req.names) || !req.names.includes("usage-pct"))
-            ) {
-              return;
-            }
-            const fallback =
-              lastText || readBranchUsagePercent(lastCtx?.sessionManager);
-            pi.events.emit("statusline:values", {
-              name: "usage-pct",
-              text: fallback,
-            });
-            if (!forwardingRequest) {
-              forwardingRequest = true;
-              try {
-                pi.events.emit("statusline:request", { names: ["usage"] });
-              } finally {
-                forwardingRequest = false;
-              }
-            }
-          });
-        }
-
-      '';
+      value.source = ./pi-extensions/statusline-usage-pct.ts;
     }
   ];
+
+  cfgPills = config.styles.pills;
+  mkPiPill = side:
+    {
+      icon,
+      text ? null,
+      component ? null,
+      accent ? "bright-yellow",
+      iconFg ? "black",
+      charcoal ? cfgPills.charcoal,
+      charcoalFg ? cfgPills.charcoalFg,
+      bold ? true,
+    }:
+    let
+      body =
+        if component != null then
+          component
+        else
+          { type = "text"; inherit text; };
+    in
+    body
+    // {
+      inherit accent icon iconFg bold;
+      iconSide = side;
+      bg = charcoal;
+      fg = charcoalFg;
+      leftCap = cfgPills.symbols.left;
+      rightCap = cfgPills.symbols.right;
+    };
+
+  pi = {
+    mode =
+      {
+        type ? "text",
+        text ? null,
+        accent ? "bright-yellow",
+        fg ? cfgPills.detectContrast accent,
+        bold ? true,
+      }:
+      {
+        inherit type accent fg bold;
+        leftCap = cfgPills.symbols.left;
+        rightCap = cfgPills.symbols.right;
+      }
+      // lib.optionalAttrs (text != null) { inherit text; };
+    left = mkPiPill "left";
+    right = mkPiPill "right";
+  };
 
   statuslineFile = [
     {
@@ -310,14 +239,9 @@
   docsExtensionFile = [
     {
       name = "${configDir}/extensions/system-prompt-docs.ts";
-      value.text = ''
-        export default function (pi: any): void {
-          pi.on("before_agent_start", (event: any) => {
-            event.systemPromptOptions.sections.docs =
-              "Pi docs (read only when asked about pi itself): ${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo/{README.md,docs,examples}";
-          });
-        }
-      '';
+      value.text = builtins.replaceStrings ["@piPkg@"] ["${pkgs.pi-coding-agent}"] (
+        builtins.readFile ./pi-extensions/system-prompt-docs.ts
+      );
     }
   ];
 
@@ -337,7 +261,7 @@
       value = {
         force = true;
         text = builtins.toJSON {
-          model = "opencode/jev-1.13-free";
+          model = "perplexity/pplx-decider-v1.3:free";
           timeoutMs = 5000;
         };
       };
@@ -362,8 +286,174 @@
           observeAfterTokens = 20000;
           maxObservations = 40;
           injectionTokens = 2000;
+          deterministicCompaction = true;
           redactSecrets = true;
           notifyErrors = true;
+        };
+      };
+    }
+  ];
+
+  agentDefaultFile = [
+    {
+      name = "${configDir}/agent.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          default = "engineer";
+        };
+      };
+    }
+  ];
+
+  permissionsFile = [
+    {
+      name = "${configDir}/permissions.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          rules =
+            map (pat: "deny shell ${lib.removeSuffix "*" pat}") config.ai.guards.bashDeny
+            ++ [
+              "allow shell head"
+              "allow shell tail"
+            ]
+            ++ map (pat: "allow shell ${lib.removeSuffix "*" pat}") config.ai.guards.scoutAllow;
+        };
+      };
+    }
+  ];
+
+  hooksFile = let
+    piHooks = aiRender.hooksFor "pi" config.ai.hooks;
+    byEvent = event: lib.filterAttrs (_: h: h.event == event) piHooks;
+    mkHookEntry = _: hook: let
+      m = aiRender.matcherFor "pi" hook;
+    in
+      {
+        inherit (hook) command;
+        args =
+          hook.args
+          ++ lib.optionals (hook.event == "pre-tool") [
+            "--format"
+            "block"
+          ];
+        timeoutMs = hook.timeout * 1000;
+      }
+      // optionalAttrs (hook.event != "session-start") {
+        matcher =
+          if m != null
+          then m
+          else if hook.event == "pre-tool"
+          then "bash"
+          else "";
+      };
+    preTool = mapAttrsToList mkHookEntry (byEvent "pre-tool");
+    postTool = mapAttrsToList mkHookEntry (byEvent "post-tool");
+    sessionStart = mapAttrsToList mkHookEntry (byEvent "session-start");
+  in [
+    {
+      name = "${configDir}/hooks.json";
+      value = {
+        force = true;
+        text = builtins.toJSON (
+          {
+            sandbox = {
+              enabled = false;
+              offline = false;
+            };
+          }
+          // optionalAttrs (preTool != []) {inherit preTool;}
+          // optionalAttrs (postTool != []) {inherit postTool;}
+          // optionalAttrs (sessionStart != []) {inherit sessionStart;}
+        );
+      };
+    }
+  ];
+
+  subagentsFile = [
+    {
+      name = "${configDir}/subagents.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          maxConcurrent = 8;
+          sandbox = {
+            enabled = false;
+            offline = false;
+          };
+          agents = {
+            scout.sandbox = {
+              enabled = false;
+              offline = true;
+            };
+            code-reviewer.sandbox = {
+              enabled = false;
+              offline = true;
+            };
+          };
+        };
+      };
+    }
+  ];
+
+  tasksFile = [
+    {
+      name = "${configDir}/tasks.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          sandbox = {
+            enabled = false;
+            offline = false;
+          };
+        };
+      };
+    }
+  ];
+
+  tuiFile = [
+    {
+      name = "${configDir}/tui.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          borderStyle = "rounded";
+          overlaySurface = "transparent";
+          colored = true;
+          loadingIndicator = "arc";
+          loadingIndicatorColor = "gradient";
+          loadingIndicatorFade = true;
+          markdownRender = true;
+          thinkingDisplay = "one-line";
+          thinkingVerbosity = "medium";
+          thinkingAnimate = true;
+          toolVerbosity = "medium";
+          modeIndicator = true;
+          shimmerSpeed = "normal";
+          verbPack = "playful";
+          panel = {
+            enabled = true;
+            mode = "box";
+            borderStyle = "rounded";
+            surface = "transparent";
+            accentStripe = false;
+            outcomeBadges = true;
+            reuseSpinner = true;
+            customVerbs = {};
+          };
+        };
+      };
+    }
+  ];
+
+  languageToolsFile = [
+    {
+      name = "${configDir}/language-tools.json";
+      value = {
+        force = true;
+        text = builtins.toJSON {
+          servers = config.toolchain.piLsp;
         };
       };
     }
@@ -371,14 +461,21 @@
 in {
   programs.pi-coding-agent = {
     enable = true;
-    package = aiRender.wrapWithOpenCodeKey "pi" pkgs.pi-coding-agent ["opencode-go"];
+    package = aiRender.wrapWithKeys "pi" pkgs.pi-coding-agent {
+      GEMINI_API_KEY = "google-ai-studio";
+    };
     extraPackages = [
       pkgs.git
       pkgs.nodejs
     ];
     settings = {
       enableInstallTelemetry = false;
-      defaultProvider = "opencode-go";
+      defaultProvider = "openai-codex";
+      enabledModels = [
+        "openai-codex/gpt-6-luna"
+        "google/*"
+        "openrouter/*/*:free"
+      ];
       defaultThinkingLevel = efforts.engineer;
       compaction = {
         enabled = true;
@@ -403,7 +500,41 @@ in {
 
   home.file = lib.mkIf config.programs.pi-coding-agent.enable (
     builtins.listToAttrs (
-      skills ++ agentFiles ++ dashboardFile ++ statuslineFile ++ usagePctExtensionFile ++ docsExtensionFile ++ mcpFile ++ decideFile ++ memoryFile
+      skills
+      ++ agentFiles
+      ++ dashboardFile
+      ++ statuslineFile
+      ++ usagePctExtensionFile
+      ++ docsExtensionFile
+      ++ mcpFile
+      ++ decideFile
+      ++ memoryFile
+      ++ agentDefaultFile
+      ++ permissionsFile
+      ++ tuiFile
+      ++ hooksFile
+      ++ subagentsFile
+      ++ tasksFile
+      ++ languageToolsFile
     )
+  );
+
+  home.activation.piGuardTrust = lib.mkIf config.programs.pi-coding-agent.enable (
+    lib.hm.dag.entryAfter ["writeBoundary"] ''
+      agentDir="${config.home.homeDirectory}/${configDir}"
+      skillsDir="$agentDir/skills"
+      guardFile="$agentDir/guard.json"
+      mkdir -p "$agentDir"
+      if [ ! -f "$guardFile" ]; then
+        printf '{"trustedRoots":[],"decisions":{}}\n' > "$guardFile"
+      fi
+      tmp="$(mktemp "$guardFile.XXXXXX")"
+      ${pkgs.jq}/bin/jq \
+        --arg skillsDir "$skillsDir" \
+        '
+          .trustedRoots = ((.trustedRoots // []) | if any(.path == $skillsDir) then . else . + [{path: $skillsDir, tags: ["read", "search"]}] end)
+        ' "$guardFile" > "$tmp"
+      mv "$tmp" "$guardFile"
+    ''
   );
 }

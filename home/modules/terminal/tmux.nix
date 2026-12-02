@@ -1,7 +1,63 @@
 { config, pkgs, lib, ... }:
 
 let
-  pills = config.styles.pills.tmux;
+  cfgPills = config.styles.pills;
+  inherit (cfgPills) detectContrast;
+  ensureTrailingSpace = s: if lib.hasSuffix " " s || lib.hasPrefix "$" s then s else "${s} ";
+  ensureLeadingSpace = s: if lib.hasPrefix " " s || lib.hasPrefix "$" s then s else " ${s}";
+
+  pills = {
+    mode =
+      {
+        text,
+        color,
+        fg ? detectContrast color,
+        outerBg ? "default",
+        bold ? true,
+      }:
+      let
+        boldAttr = if bold then "#,bold" else "";
+      in
+      "#[fg=${color}#,bg=${outerBg}]${cfgPills.symbols.left}#[fg=${fg}${boldAttr}#,bg=${color}] ${text} #[fg=${color}#,bg=${outerBg}]${cfgPills.symbols.right}";
+
+    left =
+      {
+        icon,
+        text,
+        accent,
+        iconFg ? detectContrast accent,
+        outerBg ? "default",
+        charcoal ? "brightblack",
+        charcoalFg ? "brightwhite",
+        boldIcon ? false,
+        boldText ? false,
+      }:
+      let
+        boldIconAttr = if boldIcon then "#,bold" else "";
+        boldTextAttr = if boldText then "#,bold" else "";
+        iconStr = ensureTrailingSpace icon;
+      in
+      "#[fg=${accent}#,bg=${outerBg}]${cfgPills.symbols.left}#[fg=${iconFg}${boldIconAttr}#,bg=${accent}]${iconStr}#[fg=${charcoalFg}${boldTextAttr}#,bg=${charcoal}] ${text} #[fg=${charcoal}#,bg=${outerBg}]${cfgPills.symbols.right}";
+
+    right =
+      {
+        text,
+        icon,
+        accent,
+        iconFg ? detectContrast accent,
+        outerBg ? "default",
+        charcoal ? "brightblack",
+        charcoalFg ? "brightwhite",
+        boldIcon ? false,
+        boldText ? false,
+      }:
+      let
+        boldIconAttr = if boldIcon then "#,bold" else "";
+        boldTextAttr = if boldText then "#,bold" else "";
+        iconStr = ensureLeadingSpace icon;
+      in
+      "#[fg=${charcoal}#,bg=${outerBg}]${cfgPills.symbols.left}#[fg=${charcoalFg}${boldTextAttr}#,bg=${charcoal}] ${text} #[fg=${iconFg}${boldIconAttr}#,bg=${accent}]${iconStr}#[fg=${accent}#,bg=${outerBg}]${cfgPills.symbols.right}";
+  };
 
   colors = [
     "cyan"
@@ -52,6 +108,8 @@ let
               printf "%s,%s,%s,%s,%-24s %3s windows  %s\\n", $1, $2, $3, $4, $2, $3, state;
             }' |
             FZF_DEFAULT_OPTS="" fzf --reverse --height=100% --border=rounded \
+              --border-label=' Sessions ' --border-label-pos=0 \
+              --marker='❯' --pointer='❯' \
               --delimiter=',' --with-nth=5 --accept-nth=1 \
               --header='  SESSION                  WINDOWS  STATE' \
               --preview='tmux list-windows -t {1} -F "#{window_index}: #{window_name}" 2>/dev/null' \
@@ -67,6 +125,8 @@ let
               printf "%s,%s,%s,%s,%s,%s,%s %2s %-24s %s\\n", $1, $2, $3, $4, $5, $6, active, $4, $5, $3;
             }' |
             FZF_DEFAULT_OPTS="" fzf --reverse --height=100% --border=rounded \
+              --border-label=' Windows ' --border-label-pos=0 \
+              --marker='❯' --pointer='❯' \
               --delimiter=',' --with-nth=7 --accept-nth=1,2 \
               --header='  #  WINDOW                    SESSION' \
               --preview='tmux capture-pane -p -t {2} 2>/dev/null' \
@@ -139,6 +199,7 @@ in
       setw -g pane-base-index 1
       set -g renumber-windows on
 
+      set -s escape-time 0
       set -s extended-keys on
       set -s extended-keys-format csi-u
       set -as terminal-features ",*:RGB,*:extkeys"
@@ -163,7 +224,6 @@ in
       bind C-p send-keys C-p
       bind C-t send-keys C-t
       bind C-y send-keys C-y
-      bind l send-keys l
 
       # Remove old prefix popup bindings left by earlier configs.
       unbind -q g
@@ -203,8 +263,8 @@ in
       bind -n C-p previous-window
       bind -n C-n next-window
       bind -n C-Tab last-window
-      bind -n C-S-Tab last-window
-      bind -n C-BTab last-window
+      bind -n C-S-Tab last-pane
+      bind -n C-BTab last-pane
 
       bind -n M-1 select-window -t 1
       bind -n M-2 select-window -t 2
@@ -227,11 +287,6 @@ in
       bind _ select-layout even-vertical
       bind = select-layout tiled
 
-      bind -r M-j resize-pane -D 5
-      bind -r M-k resize-pane -U 5
-      bind -r M-h resize-pane -L 5
-      bind -r M-l resize-pane -R 5
-
       bind -r m resize-pane -Z
 
       set -g mode-keys vi
@@ -241,6 +296,10 @@ in
       bind v copy-mode
       bind -T copy-mode-vi v send -X begin-selection
       bind -T copy-mode-vi C-v send -X rectangle-toggle
+      bind -T copy-mode-vi H send -X start-of-line
+      bind -T copy-mode-vi L send -X end-of-line
+      bind -T copy-mode-vi J send -X halfpage-down
+      bind -T copy-mode-vi K send -X halfpage-up
       bind -T copy-mode-vi y send -X copy-pipe-and-cancel "wl-copy 2>/dev/null || xclip -selection clipboard"
       bind -T copy-mode-vi Escape send -X cancel
       bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-pipe-and-cancel "wl-copy 2>/dev/null || xclip -selection clipboard"
@@ -251,12 +310,11 @@ in
       bind -T copy-mode-vi WheelUpPane select-pane \; send-keys -X -N 2 scroll-up
       bind -T copy-mode-vi WheelDownPane select-pane \; send-keys -X -N 2 scroll-down
 
-      # Direct C-g/C-y/C-b open popups; C-d reaches the shell for EOF.
-      # Prefix C-g/C-y/C-b/C-d remain pass-through bindings above.
-      bind -n C-g display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazygit"
-      bind -n C-y display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "yazi"
-      bind -n C-b display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "btop"
-bind d display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazydocker"
+      # Popups live under the prefix; C-g/C-y/C-b stay available to panes.
+      bind -N "Lazygit" g display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazygit"
+      bind -N "Yazi" y display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "yazi"
+      bind -N "btop" b display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "btop"
+      bind -N "Lazydocker" d display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazydocker"
 
       # Status bar configuration
       set -g status-position top
@@ -266,7 +324,7 @@ bind d display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazydocker"
       set -g status-left-length 80
       set -g status-right-length 80
       # Continuum's autosave hook must survive this status-right definition.
-      set -g status-right '#(${continuumSave}) ${pills.right { text = "%d %b"; icon = "󰃭"; accent = "blue"; }}  ${pills.right { text = "%H:%M"; icon = "󱑂"; accent = "magenta"; }} '
+      set -g status-right '#(${continuumSave}) ${pills.right { text = "%d %b${cfgPills.symbols.separator}%H:%M"; icon = "󱑂"; accent = "magenta"; }} '
 
       # Left status: Mode pill at left-most, followed by Session pill and Battery pill
       set -g status-left ' ${pills.mode { text = modeText; color = modeColor; }}  ${pills.left { icon = ""; text = "#S"; accent = modeColor; boldIcon = true; }}#{?#(${batteryBin} pct),  ${pills.left { icon = "#(${batteryBin} icon)"; text = "#(${batteryBin} pct)%"; accent = "#(${batteryBin} color)"; iconFg = "white"; }},}'
@@ -306,6 +364,7 @@ bind d display-popup -d "#{pane_current_path}" -w 90% -h 90% -E "lazydocker"
   };
 
   home.packages = [
+    pkgs.workmux
     pkgs.xclip
     popupPicker
   ];

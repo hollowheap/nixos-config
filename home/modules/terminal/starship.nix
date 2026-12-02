@@ -4,7 +4,49 @@
   pkgs,
   ...
 }: let
-  pills = config.styles.pills.starship;
+  cfgPills = config.styles.pills;
+  ensureTrailingSpace = s: if lib.hasSuffix " " s || lib.hasPrefix "$" s then s else "${s} ";
+  ensureLeadingSpace = s: if lib.hasPrefix " " s || lib.hasPrefix "$" s then s else " ${s}";
+
+  pills = {
+    mode =
+      {
+        text,
+        accent,
+        fg ? "0",
+      }:
+      "[${cfgPills.symbols.left}](${accent})[ ${text} ](bg:${accent} fg:${fg} bold)[${cfgPills.symbols.right}](${accent})";
+
+    left =
+      {
+        icon,
+        content,
+        accent,
+        charcoal ? "8",
+        charcoalFg ? "15",
+        iconFg ? "0",
+        extra ? "",
+      }:
+      let
+        iconStr = ensureTrailingSpace icon;
+      in
+      "[${cfgPills.symbols.left}](${accent})[${iconStr}](bg:${accent} fg:${iconFg})[ ${content} ](bg:${charcoal} fg:${charcoalFg})${extra}[${cfgPills.symbols.right}](${charcoal})";
+
+    right =
+      {
+        content,
+        icon,
+        accent,
+        charcoal ? "8",
+        charcoalFg ? "15",
+        iconFg ? "0",
+        extra ? "",
+      }:
+      let
+        iconStr = ensureLeadingSpace icon;
+      in
+      "[${cfgPills.symbols.left}](${charcoal})[ ${content} ](bg:${charcoal} fg:${charcoalFg})${extra}[${iconStr}](bg:${accent} fg:${iconFg})[${cfgPills.symbols.right}](${accent})";
+  };
 in {
   home.sessionVariables.STARSHIP_CONFIG = lib.mkForce "${config.xdg.cacheHome}/wallust/starship.toml";
 
@@ -76,13 +118,12 @@ in {
 
       git_status = {
         format =
-          "\\("
-          + pills.right {
+          pills.right {
             icon = "󰊢";
             content = "$all_status$ahead_behind";
             accent = "11";
           }
-          + " \\)";
+          + " ";
         staged = "[+](bg:8 fg:10)";
         modified = "[!](bg:8 fg:11)";
         renamed = "[»](bg:8 fg:12)";

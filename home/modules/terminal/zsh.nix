@@ -87,12 +87,14 @@ in
     sessionVariables = {
       LS_COLORS = "rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.gif=01;35:*.bmp=01;35:*.png=01;35:*.svg=01;35:*.webp=01;35:*.mp4=01;35:*.mkv=01;35:*.webm=01;35:*.mov=01;35:*.flac=00;36:*.mp3=00;36:*.ogg=00;36:*.opus=00;36:*.wav=00;36:*.pdf=00;33:*.md=01;33:*.nix=01;34";
       ZLE_RPROMPT_INDENT = "0";
+      KEYTIMEOUT = "1";
       ZVM_INIT_MODE = "sourcing";
       ZVM_VI_HIGHLIGHT_BACKGROUND = "8";
       ZVM_VI_HIGHLIGHT_FOREGROUND = "15";
       ZVM_VI_HIGHLIGHT_EXTRASTYLE = "bold";
       LESSOPEN = "|${pkgs.bat-extras.batpipe}/bin/batpipe %s";
       LESS = "-FRX";
+      BATPIPE = "color";
     };
 
     fastSyntaxHighlighting.enable = true;
@@ -176,8 +178,9 @@ in
 
       # History & interactive ergonomics
       setopt HIST_REDUCE_BLANKS HIST_NO_STORE HIST_VERIFY HIST_FCNTL_LOCK
-      setopt INTERACTIVE_COMMENTS LONG_LIST_JOBS NOTIFY
+      setopt INTERACTIVE_COMMENTS LONG_LIST_JOBS NOTIFY IGNORE_EOF
       unsetopt FLOWCONTROL BEEP
+      [[ -t 0 ]] && stty -ixon 2>/dev/null || true
 
       # -----------------------------------------------------------------------
       # 2. Completion System (zstyle & fzf-tab)
@@ -241,6 +244,19 @@ in
       autoload -Uz select-word-style edit-command-line
       select-word-style bash
       zle -N edit-command-line
+
+      fancy-ctrl-z() {
+        if [[ $#BUFFER -eq 0 ]]; then
+          BUFFER="fg"
+          zle accept-line -w
+        else
+          zle push-input -w
+          zle clear-screen -w
+        fi
+      }
+      zle -N fancy-ctrl-z
+      bindkey -M viins '^Z' fancy-ctrl-z
+      bindkey -M vicmd '^Z' fancy-ctrl-z
 
       # Insert mode: standard readline editing & cursor movement
       bindkey -M viins '^U' backward-kill-line

@@ -12,9 +12,15 @@
       rip2
     ];
     plugins = {
-      inherit (pkgs.yaziPlugins) glow ouch;
+      inherit (pkgs.yaziPlugins) git glow ouch;
     };
     settings = {
+      mgr = {
+        show_hidden = true;
+        show_symlink = true;
+        sort_by = "alphabetical";
+        sort_dir_first = true;
+      };
       opener.extract = [
         {
           run = ''ouch d -y "$@"'';
@@ -22,22 +28,41 @@
           for = "unix";
         }
       ];
-      plugin.prepend_previewers = [
-        {
-          mime = "text/markdown";
-          run = "glow";
-        }
-        {
-          mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}";
-          run = "ouch";
-        }
-      ];
+      plugin = {
+        prepend_fetchers = [
+          {
+            id = "git";
+            name = "*";
+            run = "git";
+          }
+          {
+            id = "git";
+            name = "*/";
+            run = "git";
+          }
+        ];
+        prepend_previewers = [
+          {
+            mime = "text/markdown";
+            run = "glow";
+          }
+          {
+            mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}";
+            run = "ouch";
+          }
+        ];
+      };
     };
     keymap.mgr.prepend_keymap = [
       {
         on = [ "C" ];
         run = "plugin ouch";
         desc = "Compress with ouch";
+      }
+      {
+        on = [ "E" ];
+        run = ''shell --block -- ${pkgs.eza}/bin/eza --tree --level=2 --icons=auto --color=always "$PWD" | ${pkgs.bat}/bin/bat --paging=always'';
+        desc = "Tree view with eza";
       }
       {
         on = [ "d" ];
@@ -65,12 +90,4 @@
     template = "bat.tmTheme";
     target = "${config.xdg.configHome}/yazi/flavors/wallust.yazi/tmtheme.xml";
   };
-
-  home.packages = with pkgs; [
-    ffmpeg
-    glow
-    ouch
-    poppler-utils
-    rip2
-  ];
 }
